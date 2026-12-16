@@ -1,0 +1,238 @@
+// Agent Login Page
+import { useState } from "react";
+
+const star =
+  "20,2 25,8 33,7 32,15 38,20 32,25 33,33 25,32 20,38 15,32 7,33 8,25 2,20 8,15 7,7 15,8";
+
+const AgentLogo = () => (
+  <div className="flex items-center gap-3">
+    <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true">
+      <polygon points={star} fill="none" stroke="#d4bc7a" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M20 12v16M12 20h16" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+    <div>
+      <p className="text-xl font-bold leading-tight text-white">Halal Medical Tourism</p>
+      <p className="mt-1 text-sm text-[#bfa66a]">Care coordination platform</p>
+    </div>
+  </div>
+);
+
+const StarPattern = ({ id }) => (
+  <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+    <defs>
+      <pattern id={id} width="96" height="96" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="white" strokeOpacity="0.06">
+          <polygon points={star} transform="translate(8 8) scale(2)" />
+          <path d="M0 0l10 10M96 0L86 10M0 96l10-10M96 96L86 86" />
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill={`url(#${id})`} />
+  </svg>
+);
+
+const AgentDetails = () => {
+  const items = [
+    ["Register patients", "M12 5v14m-7-7h14"],
+    ["Share medical reports", "M7 3h7l5 5v13H7z M14 3v6h5"],
+    ["Get hospital quotes", "M8 7h8m-8 5h8m-8 5h5"],
+    ["Coordinate travel", "M3 11l18-6-6 18-3-8-9-4z"],
+    ["Track patient progress", "M4 12a8 8 0 1 0 2-5 M4 4v5h5"],
+  ];
+
+  return (
+    <section className="relative bg-[#0a3326] px-5 py-7 text-white sm:px-8 lg:flex-1 lg:bg-transparent lg:px-0 lg:py-0">
+      <div className="relative mx-auto max-w-xl lg:mx-0">
+        <h1 className="mt-8 max-w-md font-sans text-xl font-semibold leading-tight text-white lg:text-2xl">Grow with us as a medical tourism agent</h1>
+        <p className="mt-3 max-w-md text-base leading-relaxed text-white/75">
+          Help patients find trusted, halal-friendly medical care, from first enquiry to safe return home.
+        </p>
+        <h2 className="mt-7 font-sans text-lg font-semibold text-[#bfa66a]">What you can do</h2>
+        <div className="mt-4 space-y-4">
+          {items.map(([title, path]) => (
+            <div key={title} className="flex items-center gap-3">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[#bfa66a]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={path} />
+              </svg>
+              <p className="font-sans text-base font-medium text-white">{title}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const isValidIdentifier = (value) => {
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  const phoneDigits = value.replace(/[\s().-]/g, "");
+  const isPhone = /^\+?[\d\s().-]+$/.test(value) && /^\+?\d{7,15}$/.test(phoneDigits);
+  return isEmail || isPhone;
+};
+
+const Login = () => {
+  const [form, setForm] = useState({ identifier: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setError("");
+    setMessage("");
+  };
+
+  const handleGetOtp = async () => {
+    setError("");
+    setMessage("");
+
+    const identifier = form.identifier.trim();
+    if (!isValidIdentifier(identifier)) {
+      setError("Please enter a valid email or phone number");
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const response = await fetch("/api/agent/request-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to send OTP. Please try again.");
+      }
+      setMessage(result.message || "OTP sent. Check your email or phone.");
+    } catch (err) {
+      setError(err.message || "Unable to send OTP. Please try again.");
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+
+    if (!isValidIdentifier(form.identifier.trim())) {
+      return setError("Please enter a valid email or phone number");
+    }
+    if (!form.password) {
+      return setError("Please enter your password");
+    }
+
+    // TODO: call POST /api/agent/login, then open the OTP screen
+    setMessage("Form is valid. Backend not connected yet.");
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-white lg:grid lg:grid-cols-[55%_45%]">
+      <div className="relative shrink-0 overflow-hidden bg-[#0a3326] px-5 py-3 sm:px-8 lg:hidden">
+        <StarPattern id="agent-mobile-logo-stars" />
+        <div className="relative"><AgentLogo /></div>
+      </div>
+
+      <aside className="relative hidden min-h-screen flex-col bg-[#0a3326] px-8 py-8 lg:flex lg:px-16 lg:py-8">
+        <StarPattern id="agent-desktop-stars" />
+        <div className="relative"><AgentLogo /></div>
+        <AgentDetails />
+      </aside>
+
+      <main className="grid min-h-0 flex-1 place-items-center bg-white px-4 py-2 sm:px-8 lg:min-h-screen lg:px-10 lg:py-6">
+        <div className="-translate-y-3 w-full max-w-[400px]">
+          <div className="mb-4 text-center">
+            <h1 className="text-2xl font-bold text-slate-900">Agent Login</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              Sign in to manage halal medical tourism requests
+            </p>
+          </div>
+
+          <form className="space-y-3" onSubmit={handleSubmit} noValidate>
+            <div>
+              <label htmlFor="identifier" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Email or phone number
+              </label>
+              <input
+                type="text"
+                id="identifier"
+                name="identifier"
+                autoComplete="username"
+                placeholder="agent@example.com or +1234567890"
+                value={form.identifier}
+                onChange={handleChange}
+                className={`${inputClass} h-11 text-base`}
+              />
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={handleGetOtp}
+                disabled={otpLoading}
+                className="h-11 w-full rounded-lg border border-emerald-700 px-4 text-base font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {otpLoading ? "Sending OTP..." : "Get OTP"}
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  id="password"
+                  name="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={form.password}
+                  onChange={handleChange}
+                  className={`${inputClass} h-11 pr-16 text-base`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 px-4 text-sm font-medium text-emerald-700"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
+
+            <button
+              type="submit"
+              className="h-11 w-full rounded-lg bg-emerald-700 px-4 text-base font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+            >
+              Login
+            </button>
+            <p className="text-center text-sm text-slate-600">
+              Don&apos;t have an account?{" "}
+              <button
+                type="button"
+                onClick={() => { window.location.href = "/agent/register"; }}
+                className="font-semibold text-emerald-700 hover:text-emerald-800"
+              >
+                Register
+              </button>
+            </p>
+          </form>
+        </div>
+      </main>
+      <div className="hidden lg:hidden">
+        <AgentDetails />
+      </div>
+    </div>
+  );
+};
+
+export default Login;

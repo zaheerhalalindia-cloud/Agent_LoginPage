@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 const star =
   "20,2 25,8 33,7 32,15 38,20 32,25 33,33 25,32 20,38 15,32 7,33 8,25 2,20 8,15 7,7 15,8";
@@ -101,9 +102,9 @@ const cities = [
 ];
 
 export default function Register() {
+  const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const [show, setShow] = useState({});
   const maxDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
@@ -121,7 +122,8 @@ export default function Register() {
     if (form.password !== form.confirmPassword) {
       return setError("Passwords do not match.");
     }
-    setSubmitted(true);
+    sessionStorage.setItem("showAgentWelcome", "true");
+    navigate("/agent");
   };
 
   const f = (name, label, extra = {}) => ({ name, label, ...extra });
@@ -209,14 +211,7 @@ export default function Register() {
 
       <main className="flex w-full items-center px-4 py-8 sm:px-6 lg:min-h-screen lg:bg-white lg:px-0">
         <section className="mx-auto w-full max-w-[640px] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:rounded-none lg:border-0 lg:shadow-none lg:px-12 lg:py-10">
-          {submitted ? (
-            <div className="py-12 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-800">✓</div>
-              <h2 className="mt-4 text-xl font-semibold text-slate-900">Form completed</h2>
-              <p className="mt-2 text-sm text-slate-600">Backend is not connected yet.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit}>
               <h1 className="text-2xl font-bold text-slate-900">Agent registration</h1>
               <p className="mt-1 text-sm text-slate-500">Create your account to get started.</p>
 
@@ -253,10 +248,9 @@ export default function Register() {
               </button>
               <p className="mt-4 text-center text-sm text-slate-600">
                 Already have an account?{" "}
-                <a href="/agent/login" className="font-semibold text-emerald-700 hover:underline">Login</a>
+                <Link to="/agent/login" className="font-semibold text-emerald-700 hover:underline">Login</Link>
               </p>
-            </form>
-          )}
+          </form>
         </section>
       </main>
     </div>

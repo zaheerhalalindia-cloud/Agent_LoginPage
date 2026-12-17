@@ -1,5 +1,5 @@
 // Agent Login Page
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const star =
   "20,2 25,8 33,7 32,15 38,20 32,25 33,33 25,32 20,38 15,32 7,33 8,25 2,20 8,15 7,7 15,8";
@@ -75,15 +75,35 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [otpLoading, setOtpLoading] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [otpCountdown, setOtpCountdown] = useState(0);
+  const otpInputRef = useRef(null);
+
+  useEffect(() => {
+    if (otpRequested) otpInputRef.current?.focus();
+  }, [otpRequested]);
+
+  useEffect(() => {
+    if (otpCountdown <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setOtpCountdown((remaining) => Math.max(remaining - 1, 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCountdown]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError("");
     setMessage("");
+    if (e.target.name === "identifier") {
+      setOtp("");
+      setOtpRequested(false);
+      setOtpCountdown(0);
+    }
   };
 
-  const handleGetOtp = async () => {
+  const handleGetOtp = () => {
     setError("");
     setMessage("");
 
@@ -93,23 +113,11 @@ const Login = () => {
       return;
     }
 
-    setOtpLoading(true);
-    try {
-      const response = await fetch("/api/agent/request-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.message || "Unable to send OTP. Please try again.");
-      }
-      setMessage(result.message || "OTP sent. Check your email or phone.");
-    } catch (err) {
-      setError(err.message || "Unable to send OTP. Please try again.");
-    } finally {
-      setOtpLoading(false);
-    }
+    // TEMP: replace with .NET send-otp and verify-otp APIs
+    setOtp("");
+    setOtpRequested(true);
+    setOtpCountdown(30);
+    setMessage(`OTP sent to ${identifier}`);
   };
 
   const handleSubmit = (e) => {
@@ -117,15 +125,18 @@ const Login = () => {
     setError("");
     setMessage("");
 
-    if (!isValidIdentifier(form.identifier.trim())) {
-      return setError("Please enter a valid email or phone number");
+    if (!otpRequested) {
+      return setError("Please click Get OTP first");
+    }
+    if (import.meta.env.DEV ? otp !== "123456" : !/^\d{6}$/.test(otp)) {
+      return setError("Please enter the correct OTP");
     }
     if (!form.password) {
       return setError("Please enter your password");
     }
 
-    // TODO: call POST /api/agent/login, then open the OTP screen
-    setMessage("Form is valid. Backend not connected yet.");
+    sessionStorage.setItem("showAgentWelcome", "true");
+    window.location.href = "/agent";
   };
 
   const inputClass =
@@ -174,12 +185,33 @@ const Login = () => {
               <button
                 type="button"
                 onClick={handleGetOtp}
-                disabled={otpLoading}
+                disabled={otpCountdown > 0}
                 className="h-11 w-full rounded-lg border border-emerald-700 px-4 text-base font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {otpLoading ? "Sending OTP..." : "Get OTP"}
+                {otpRequested ? `Resend OTP${otpCountdown > 0 ? ` (${otpCountdown}s)` : ""}` : "Get OTP"}
               </button>
             </div>
+
+            {otpRequested && (
+              <div className="animate-[fade-in_250ms_ease-out]">
+                <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Enter OTP
+                </label>
+                <input
+                  ref={otpInputRef}
+                  type="text"
+                  id="otp"
+                  name="otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  className={`${inputClass} h-11 text-base`}
+                />
+              </div>
+            )}
 
             <div>
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
